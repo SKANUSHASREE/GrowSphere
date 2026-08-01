@@ -1,0 +1,27 @@
+[
+    {
+        "name": "PMEGP",
+        "category": "Manufacturing",
+        "description": "Prime Minister Employment Generation Programme for new entrepreneurs."
+    },
+    {
+        "name": "Mudra Loan",
+        "category": "Small Business",
+        "description": "Loans up to 10 lakh for micro businesses."
+    },
+    {
+        "name": "Startup India",
+        "category": "Startup",
+        "description": "Government support for innovative startups."
+    },
+    {
+        "name": "MSME Registration",
+        "category": "Business",
+        "description": "Registration benefits for Micro Small Medium Enterprises."
+    },
+    {
+        "name": "GST Registration",
+        "category": "Tax",
+        "description": "Goods and Services Tax registration for businesses."
+    }
+]
