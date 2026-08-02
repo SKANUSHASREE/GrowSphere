@@ -1,14 +1,18 @@
 import { Link, useLocation } from "react-router-dom";
 import { Mic } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 export default function Navbar() {
+
   const location = useLocation();
 
+  const { t } = useTranslation();
+
   const navLinks = [
-    { name: "Home", path: "/" },
-    { name: "Voice", path: "/voice" },
-    { name: "Languages", path: "/language" },
-    { name: "About", path: "/about" },
+    { name: t("home"), path: "/" },
+    { name: t("voice"), path: "/voice" },
+    { name: t("language"), path: "/language" },
+    { name: t("about"), path: "/about" },
   ];
 
   return (
@@ -30,7 +34,6 @@ export default function Navbar() {
         </Link>
 
         {/* Navigation */}
-
         <nav className="hidden gap-8 md:flex">
 
           {navLinks.map((item) => (
@@ -52,12 +55,11 @@ export default function Navbar() {
         </nav>
 
         {/* Button */}
-
         <Link
           to="/voice"
           className="rounded-full bg-gradient-to-r from-cyan-500 to-violet-600 px-6 py-3 font-semibold transition hover:scale-105"
         >
-          Get Started
+          {t("start")}
         </Link>
 
       </div>

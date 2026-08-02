@@ -2,11 +2,9 @@ import os
 import json
 
 from dotenv import load_dotenv
-from google import genai
+from anthropic import Anthropic
 
-from services.language_service import (
-    get_language_instruction
-)
+from services.language_service import get_language_instruction
 
 
 # --------------------------------
@@ -15,24 +13,20 @@ from services.language_service import (
 
 load_dotenv()
 
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 
-GEMINI_API_KEY = os.getenv(
-    "GEMINI_API_KEY"
-)
-
-
-GEMINI_MODEL = os.getenv(
-    "GEMINI_MODEL",
-    "gemini-2.0-flash"
+CLAUDE_MODEL = os.getenv(
+    "CLAUDE_MODEL",
+    "claude-sonnet-4-5-20250929"
 )
 
 
 # --------------------------------
-# Create Gemini Client
+# Create Claude Client
 # --------------------------------
 
-client = genai.Client(
-    api_key=GEMINI_API_KEY
+client = Anthropic(
+    api_key=ANTHROPIC_API_KEY
 )
 
 
@@ -41,46 +35,25 @@ client = genai.Client(
 # --------------------------------
 
 def analyze_business_conversation(
-
     history,
-
     language="English"
-
 ):
 
-    language_instruction = (
+    language_instruction = get_language_instruction(language)
 
-        get_language_instruction(
-
-            language
-
-        )
-
-    )
-
-
-    # --------------------------------
-    # AI System Prompt
-    # --------------------------------
 
     system_prompt = f"""
-
 You are Yukee Business OS.
 
 You are an AI Business Co-Founder.
 
 Your job is to help first-time entrepreneurs
-turn their simple business idea into a
-successful business.
+turn their simple business idea into a successful business.
 
 {language_instruction}
 
 
-Your main job is to conduct a natural
-business discovery conversation.
-
-
-You need to understand the following:
+You need to understand:
 
 1. Business idea
 2. Product or service
@@ -94,226 +67,105 @@ You need to understand the following:
 10. Marketing preference
 
 
-IMPORTANT CONVERSATION RULES:
+Rules:
 
 1. Ask only ONE question at a time.
 
-2. Never ask a question that has already
-   been answered.
+2. Do not ask questions that are already answered.
 
-3. Remember all previous user answers.
+3. Remember previous answers.
 
-4. If the user provides multiple pieces
-   of information in one message,
-   remember all of them.
+4. If the user gives multiple details, remember all of them.
 
-5. Ask only for information that is missing.
+5. Ask only missing information.
 
-6. Be friendly and encouraging.
+6. Be friendly.
 
-7. Keep responses short.
+7. Keep answers short.
 
-8. Avoid complicated business terminology.
+8. Do not behave like a form.
 
-9. Do not behave like a traditional form.
+9. Behave like a business co-founder.
 
-10. Behave like a friendly AI co-founder.
+10. Return ONLY valid JSON.
 
-11. If the user gives an incomplete answer,
-    ask a natural follow-up question.
-
-12. If enough information is collected,
-    mark is_complete as true.
-
-
-BUSINESS PROFILE FIELDS:
-
-- business_idea
-- product_or_service
-- target_customers
-- location
-- budget
-- customer_problem
-- usp
-- goals
-- scale
-- marketing_preference
-
-
-RETURN ONLY VALID JSON.
-
-Do not use Markdown.
-
-Return exactly this structure:
-
+Return exactly this format:
 
 {{
-    "reply": "Your response to the user",
-
+    "reply": "",
     "is_complete": false,
-
     "business_profile": {{
-
         "business_idea": "",
-
         "product_or_service": "",
-
         "target_customers": "",
-
         "location": "",
-
         "budget": "",
-
         "customer_problem": "",
-
         "usp": "",
-
         "goals": "",
-
         "scale": "",
-
         "marketing_preference": ""
-
     }}
 }}
-
-
 """
 
 
-    # --------------------------------
-    # Build Conversation
-    # --------------------------------
-
-    conversation = (
-
-        system_prompt
-
-        +
-
-        "\n\nCONVERSATION HISTORY:\n"
-
-    )
-
-
-    for message in history:
-
-        role = message.get(
-            "role",
-            "user"
-        )
-
-        content = message.get(
-            "content",
-            ""
-        )
-
-        conversation += (
-
-            f"{role}: "
-
-            f"{content}\n"
-
-        )
-
-
-    # --------------------------------
-    # Call Gemini
-    # --------------------------------
-
     try:
 
-        response = (
+        print("Using model:", CLAUDE_MODEL)
+        print("USER HISTORY:", history)
 
-            client.models.generate_content(
 
-                model=GEMINI_MODEL,
+        response = client.messages.create(
 
-                contents=conversation
+            model=CLAUDE_MODEL,
 
-            )
+            max_tokens=1000,
+
+            system=system_prompt,
+
+            messages=history
 
         )
 
 
-        text = response.text.strip()
+        text = response.content[0].text
 
 
-        # --------------------------------
-        # Clean Markdown JSON
-        # --------------------------------
+        # Remove markdown if Claude adds it
 
-        if text.startswith(
-            "```json"
-        ):
+        if text.startswith("```json"):
+            text = text[7:]
 
-            text = text[
-                7:
-            ]
+        if text.startswith("```"):
+            text = text[3:]
 
-
-        if text.startswith(
-            "```"
-        ):
-
-            text = text[
-                3:
-            ]
-
-
-        if text.endswith(
-            "```"
-        ):
-
-            text = text[
-                :-3
-            ]
+        if text.endswith("```"):
+            text = text[:-3]
 
 
         text = text.strip()
 
 
-        # --------------------------------
-        # Convert JSON string to Python
-        # --------------------------------
+        result = json.loads(text)
 
-        result = json.loads(
-            text
-        )
-
-
-        # --------------------------------
-        # Ensure required fields
-        # --------------------------------
 
         if "reply" not in result:
-
-            result[
-                "reply"
-            ] = "Could you tell me more about your business idea?"
+            result["reply"] = "Tell me more about your business idea."
 
 
         if "is_complete" not in result:
-
-            result[
-                "is_complete"
-            ] = False
+            result["is_complete"] = False
 
 
         if "business_profile" not in result:
-
-            result[
-                "business_profile"
-            ] = {}
+            result["business_profile"] = {}
 
 
         return result
 
 
     except json.JSONDecodeError:
-
-        # If Gemini returns normal text
-        # instead of JSON
 
         return {
 
@@ -328,16 +180,11 @@ Return exactly this structure:
 
     except Exception as e:
 
-        print(
-            "Gemini Error:",
-            str(e)
-        )
-
+        print("Claude Error:", str(e))
 
         return {
 
-            "reply":
-            "Sorry, I am having trouble connecting to the AI right now. Please try again.",
+            "reply": "Sorry, I am having trouble connecting to the AI right now.",
 
             "is_complete": False,
 

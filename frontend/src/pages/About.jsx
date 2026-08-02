@@ -1,7 +1,11 @@
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import { useNavigate } from "react-router-dom";
 
 export default function About() {
+
+  const navigate = useNavigate();
+
   return (
     <>
       <Navbar />
@@ -14,14 +18,22 @@ export default function About() {
             About GrowSphere AI
           </h1>
 
+
           <p className="mt-8 text-center text-zinc-400 text-lg">
             GrowSphere AI helps entrepreneurs communicate with AI through voice
             and multiple languages to make business planning simple and accessible.
           </p>
 
+
           <div className="mt-16 grid md:grid-cols-2 gap-8">
 
-            <div className="rounded-3xl bg-zinc-900 border border-zinc-800 p-8">
+
+            {/* Voice Support */}
+
+            <div
+              onClick={() => navigate("/voice")}
+              className="cursor-pointer rounded-3xl bg-zinc-900 border border-zinc-800 p-8 transition hover:scale-105 hover:border-violet-500"
+            >
 
               <h2 className="text-2xl font-semibold">
                 🎤 Voice Support
@@ -33,7 +45,14 @@ export default function About() {
 
             </div>
 
-            <div className="rounded-3xl bg-zinc-900 border border-zinc-800 p-8">
+
+
+            {/* Multilingual Support */}
+
+            <div
+              onClick={() => navigate("/language")}
+              className="cursor-pointer rounded-3xl bg-zinc-900 border border-zinc-800 p-8 transition hover:scale-105 hover:border-violet-500"
+            >
 
               <h2 className="text-2xl font-semibold">
                 🌍 Multilingual Support
@@ -45,13 +64,18 @@ export default function About() {
 
             </div>
 
+
           </div>
+
 
         </div>
 
+
       </main>
 
+
       <Footer />
+
     </>
   );
 }

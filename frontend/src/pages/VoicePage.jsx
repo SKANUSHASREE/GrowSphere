@@ -1,57 +1,129 @@
+import { useState, useRef } from "react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import ChatWindow from "../components/ChatWindow";
+
+const questions = [
+  "👋 Hello! What type of business would you like to start?",
+  "Great! In which city or village do you want to start this business?",
+  "Who will be your primary customers?",
+  "What is your estimated budget for this business?",
+  "Do you have any previous business experience?",
+  "What is your main goal for starting this business?",
+  "Thank you! I have collected all the information. Your business plan is ready to be generated."
+];
 
 export default function VoicePage() {
+  const [messages, setMessages] = useState([
+    {
+      role: "assistant",
+      content: questions[0],
+    },
+  ]);
+
+  const [loading, setLoading] = useState(false);
+
+  const questionIndex = useRef(1);
+
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  const recognition = SpeechRecognition
+    ? new SpeechRecognition()
+    : null;
+
+  if (recognition) {
+    recognition.lang = "en-IN";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onresult = (event) => {
+      const text = event.results[0][0].transcript;
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "user",
+          content: text,
+        },
+      ]);
+
+      setLoading(true);
+
+      setTimeout(() => {
+        const reply =
+          questions[questionIndex.current] ||
+          "Thank you for your responses.";
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            content: reply,
+          },
+        ]);
+
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+
+          const speech = new SpeechSynthesisUtterance(reply);
+          speech.lang = "en-IN";
+          speech.rate = 1;
+          speech.pitch = 1;
+
+          window.speechSynthesis.speak(speech);
+        }
+
+        if (questionIndex.current < questions.length - 1) {
+          questionIndex.current++;
+        }
+
+        setLoading(false);
+      }, 1000);
+    };
+  }
+
+  const startListening = () => {
+    if (!recognition) {
+      alert("Speech Recognition is not supported in this browser.");
+      return;
+    }
+
+    recognition.start();
+  };
+
   return (
     <>
       <Navbar />
 
-      <main className="min-h-screen bg-zinc-950 text-white px-6 py-20">
+      <main className="min-h-screen bg-zinc-950 text-white py-16 px-6">
+        <div className="max-w-5xl mx-auto">
 
-        <div className="max-w-5xl mx-auto text-center">
-
-          <h1 className="text-5xl font-bold">
-            🎤 Voice Assistant
+          <h1 className="text-5xl font-bold text-center">
+            🎤 GrowSphere Voice Assistant
           </h1>
 
-          <p className="mt-6 text-zinc-400 text-lg">
-            Speak naturally and let GrowSphere AI understand your business idea.
+          <p className="mt-5 text-center text-zinc-400">
+            Speak naturally. GrowSphere AI will guide you step by step.
           </p>
 
-          <div className="mt-16 rounded-3xl border border-zinc-800 bg-zinc-900 p-10">
+          <div className="flex justify-center mt-10">
 
-            <div className="text-7xl">
-              🎤
-            </div>
-
-            <h2 className="mt-6 text-2xl font-semibold">
-              Tap the Microphone
-            </h2>
-
-            <p className="mt-4 text-zinc-400">
-              Voice transcript from backend will appear here.
-            </p>
-
-            <button className="mt-8 rounded-full bg-cyan-500 px-8 py-4 font-semibold hover:bg-cyan-400">
-              Start Speaking
+            <button
+              onClick={startListening}
+              className="rounded-full bg-cyan-500 px-10 py-5 text-lg font-bold hover:bg-cyan-400 transition"
+            >
+              🎤 Start Speaking
             </button>
 
           </div>
 
-          <div className="mt-10 rounded-2xl bg-zinc-900 p-6 border border-zinc-800 text-left">
-
-            <h3 className="text-xl font-semibold">
-              Transcript
-            </h3>
-
-            <p className="mt-4 text-zinc-400">
-              Your spoken text will be displayed here...
-            </p>
-
-          </div>
+          <ChatWindow
+            messages={messages}
+            loading={loading}
+          />
 
         </div>
-
       </main>
 
       <Footer />
